@@ -1,0 +1,125 @@
+{
+  "ranAt": "2027-01-01T23:24:00.280Z",
+  "bounty": "0x604da29974Efdaa75e136cB36fA8916c2F318693",
+  "token": "0xe84Fa4724624a7Daa8dF23Df3b1D8720ceaf8432",
+  "stranger": "0x6ABc2Bc2A6115f89171373F528Cf91F5cB113638",
+  "setup": [
+    {
+      "step": "Company approves SilentBounty as operator",
+      "tx": "0x94775d20bc7591e0bc80ad1d86842fef67d40ca9ee3d60928452da20d2753434"
+    },
+    {
+      "step": "Company creates a program (5,000 locked)",
+      "tx": "0x0358a0d9ea2d1f421b0bb47a555f3aaa0282c6114af16ccd34fd745d7b47337f"
+    },
+    {
+      "step": "Researcher submits report A (left open)",
+      "tx": "0x8f39216810a6afbf7012d38202919f3cf13ebfd985b048360689049abcfbd9ba"
+    },
+    {
+      "step": "Researcher submits report B",
+      "tx": "0x6379527487127b9f5cab93489589d816e91e92976f6a13f27ffe16f3582d45f2"
+    },
+    {
+      "step": "Company accepts report B (encrypted severity)",
+      "tx": "0x3a2559a3cab39ce03a5d35e2062c293dc1e8ff1ce51e616206f7b09add72b6c2"
+    },
+    {
+      "step": "Researcher claims report B",
+      "tx": "0xab33c2115ec572b7e43134ec06d5daa85e1909d5833f3f62c227dd63476a68c1"
+    }
+  ],
+  "rows": [
+    {
+      "attack": "Stranger accepts a report as CRITICAL",
+      "who": "stranger",
+      "expected": "NotCompany",
+      "blocked": true,
+      "detail": "NotCompany"
+    },
+    {
+      "attack": "Researcher rejects a report",
+      "who": "researcher",
+      "expected": "NotCompany",
+      "blocked": true,
+      "detail": "NotCompany"
+    },
+    {
+      "attack": "Company claims the researcher's reward",
+      "who": "company",
+      "expected": "NotResearcher",
+      "blocked": true,
+      "detail": "NotResearcher"
+    },
+    {
+      "attack": "Stranger claims a reward",
+      "who": "stranger",
+      "expected": "NotResearcher",
+      "blocked": true,
+      "detail": "NotResearcher"
+    },
+    {
+      "attack": "Researcher claims the same reward twice",
+      "who": "researcher",
+      "expected": "BadStatus",
+      "blocked": true,
+      "detail": "BadStatus"
+    },
+    {
+      "attack": "Researcher claims before the company accepts",
+      "who": "researcher",
+      "expected": "BadStatus",
+      "blocked": true,
+      "detail": "BadStatus"
+    },
+    {
+      "attack": "Researcher uses \"silence pays\" before the window ends",
+      "who": "researcher",
+      "expected": "TooEarly",
+      "blocked": true,
+      "detail": "TooEarly"
+    },
+    {
+      "attack": "Company withdraws the pool without closing",
+      "who": "company",
+      "expected": "NotClosing",
+      "blocked": true,
+      "detail": "NotClosing"
+    },
+    {
+      "attack": "Researcher submits the same report twice",
+      "who": "researcher",
+      "expected": "DuplicateReport",
+      "blocked": true,
+      "detail": "DuplicateReport"
+    },
+    {
+      "attack": "Stranger shares the reward with itself",
+      "who": "stranger",
+      "expected": "NotResearcher",
+      "blocked": true,
+      "detail": "NotResearcher"
+    },
+    {
+      "attack": "Stranger decrypts the paid reward",
+      "who": "stranger",
+      "expected": "decryption refused",
+      "blocked": true,
+      "detail": "User 0x6ABc2Bc2A6115f89171373F528Cf91F5cB113638 is not authorized to decrypt han"
+    },
+    {
+      "attack": "Researcher decrypts the company's pool",
+      "who": "researcher",
+      "expected": "decryption refused",
+      "blocked": true,
+      "detail": "User 0x72807ad29b0B1F0dcD72D02E478dAE3f5ed066E2 is not authorized to decrypt han"
+    },
+    {
+      "attack": "Company decrypts the researcher's wallet balance",
+      "who": "company",
+      "expected": "decryption refused",
+      "blocked": true,
+      "detail": "User 0x40Bf471eB7C6adE90A2d58e546Abb7fdCD060bFB is not authorized to decrypt han"
+    }
+  ]
+}

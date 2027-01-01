@@ -11,6 +11,11 @@ export const bountyAbi = [
         "internalType": "uint64",
         "name": "withdrawDelay_",
         "type": "uint64"
+      },
+      {
+        "internalType": "uint64",
+        "name": "responseWindow_",
+        "type": "uint64"
       }
     ],
     "stateMutability": "nonpayable",
@@ -25,6 +30,11 @@ export const bountyAbi = [
       }
     ],
     "name": "BadStatus",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "DuplicateReport",
     "type": "error"
   },
   {
@@ -282,6 +292,25 @@ export const bountyAbi = [
     "type": "event"
   },
   {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "reportId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "researcher",
+        "type": "address"
+      }
+    ],
+    "name": "UnansweredClaimed",
+    "type": "event"
+  },
+  {
     "inputs": [
       {
         "internalType": "uint256",
@@ -313,6 +342,19 @@ export const bountyAbi = [
       }
     ],
     "name": "claim",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "reportId",
+        "type": "uint256"
+      }
+    ],
+    "name": "claimUnanswered",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
@@ -576,6 +618,43 @@ export const bountyAbi = [
         "internalType": "uint256",
         "name": "",
         "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "programId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "reportHash",
+        "type": "bytes32"
+      }
+    ],
+    "name": "reportSeen",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "responseWindow",
+    "outputs": [
+      {
+        "internalType": "uint64",
+        "name": "",
+        "type": "uint64"
       }
     ],
     "stateMutability": "view",

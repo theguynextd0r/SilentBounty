@@ -8,6 +8,7 @@ const USD = (n: number) => BigInt(n) * 1_000_000n; // 6 decimals
 const TIERS = { low: USD(100), medium: USD(500), high: USD(2_000), critical: USD(10_000) };
 const SEV = { low: 0, medium: 1, high: 2, critical: 3 };
 const WEEK = 7n * 24n * 3600n;
+const RESPONSE = 14n * 24n * 3600n; // company has 14 days to answer
 
 void describe('SilentBounty', async function () {
   const connection = await network.create();
@@ -17,7 +18,7 @@ void describe('SilentBounty', async function () {
 
   async function deploy() {
     const token = await viem.deployContract('ConfidentialTestUSD');
-    const bounty = await viem.deployContract('SilentBounty', [token.address, WEEK]);
+    const bounty = await viem.deployContract('SilentBounty', [token.address, WEEK, RESPONSE]);
     return { token, bounty };
   }
 
@@ -205,6 +206,49 @@ void describe('SilentBounty', async function () {
   void it('rejects an empty report hash', async () => {
     const { bounty } = await setupProgram();
     await assert.rejects(bounty.write.submitReport([0n, zeroHash], { account: researcher.account }));
+  });
+
+  // ----------------------------------------------------------- silence pays
+
+  void it('silence pays: after the response window the researcher claims the LOW tier', async () => {
+    const { token, bounty } = await setupProgram();
+    const id = await submit(bounty);
+    await assert.rejects(bounty.write.claimUnanswered([id], { account: researcher.account })); // too early
+    await testClient.increaseTime({ seconds: Number(RESPONSE) + 1 });
+    await testClient.mine({ blocks: 1 });
+    await assert.rejects(bounty.write.claimUnanswered([id], { account: stranger.account })); // not the researcher
+    await bounty.write.claimUnanswered([id], { account: researcher.account });
+    assert.equal(await balanceOf(token, researcher), TIERS.low);
+    assert.equal(await poolOf(bounty), USD(10_000) - TIERS.low);
+    const r = await bounty.read.getReport([id]);
+    assert.equal(r[3], 4); // Paid
+    await assert.rejects(bounty.write.claimUnanswered([id], { account: researcher.account })); // only once
+  });
+
+  void it('silence pays is off once the company answers', async () => {
+    const { bounty } = await setupProgram();
+    const id = await submit(bounty);
+    await bounty.write.rejectReport([id, zeroHash], { account: company.account });
+    await testClient.increaseTime({ seconds: Number(RESPONSE) + 1 });
+    await testClient.mine({ blocks: 1 });
+    await assert.rejects(bounty.write.claimUnanswered([id], { account: researcher.account }));
+  });
+
+  void it('silence pays fails closed: an empty pool pays 0 and settles the report', async () => {
+    const { token, bounty } = await setupProgram(USD(50_000)); // deposit fails closed -> pool 0
+    const id = await submit(bounty);
+    await testClient.increaseTime({ seconds: Number(RESPONSE) + 1 });
+    await testClient.mine({ blocks: 1 });
+    await bounty.write.claimUnanswered([id], { account: researcher.account });
+    assert.equal(await balanceOf(token, researcher), 0n);
+    const [, , , openReports] = await bounty.read.getProgram([0n]);
+    assert.equal(openReports, 0);
+  });
+
+  void it('rejects the same report hash twice on one program', async () => {
+    const { bounty } = await setupProgram();
+    await submit(bounty, 'same text');
+    await assert.rejects(submit(bounty, 'same text'));
   });
 
   // ----------------------------------------------------------------- privacy

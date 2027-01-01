@@ -45,10 +45,12 @@ export async function encrypt(
 }
 
 /** Decrypt one handle as the connected wallet. The wallet signs a decryption permit (no gas). */
-export async function decrypt(handle: Hex, contractAddress: Address, w: Wallet): Promise<bigint> {
+export async function decrypt(handle: Hex, contractAddress: Address, w: Wallet, stage?: (s: string) => void): Promise<bigint> {
   if (handle === zeroHash) return 0n;
+  stage?.('loading Zama encryption');
   const client = await getClient();
   const transportKeyPair = await client.generateTransportKeyPair();
+  stage?.('sign the free decryption permit in your wallet');
   const signedPermit = await client.signLegacyDecryptionPermit({
     contractAddresses: [contractAddress],
     startTimestamp: Math.floor(Date.now() / 1000) - 60,
@@ -57,6 +59,7 @@ export async function decrypt(handle: Hex, contractAddress: Address, w: Wallet):
     signer: w.client,
     transportKeyPair,
   });
+  stage?.('decrypting through Zama (a few seconds)');
   const values = await client.decryptValues({ encryptedValues: [handle], contractAddress, transportKeyPair, signedPermit });
   const v = values[0]?.value;
   if (typeof v === 'bigint') return v;

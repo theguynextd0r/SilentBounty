@@ -4,11 +4,14 @@ import { isAddress, keccak256, toHex, type Address, type Hex } from 'viem';
 import { connectWallet, loadPrograms, loadReports, readBounty, readToken, send, type Program, type Report, type Wallet } from './lib/chain';
 import {
   BOUNTY,
+  ATTACKS,
   CLAIM_TX,
   EXPLORER,
+  FAIL_CLOSED,
   GITHUB,
   PROOF_RUN,
   SEVERITIES,
+  SILENCE,
   STATUS,
   TOKEN,
   fmtUsd,
@@ -17,7 +20,8 @@ import {
 } from './lib/config';
 import { decrypt, encrypt, warmUp } from './lib/zama';
 
-type Tab = 'home' | 'company' | 'researcher' | 'proof';
+type Tab = 'home' | 'company' | 'researcher' | 'live' | 'proof';
+type Stage = (s: string) => void;
 type Busy = string | null;
 
 const txLink = (h: string) => `${EXPLORER}/tx/${h}`;
@@ -29,6 +33,7 @@ export default function App() {
   const [busy, setBusy] = useState<Busy>(null);
   const [log, setLog] = useState<{ text: string; tx?: string; error?: boolean }[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
+  const [windowSec, setWindowSec] = useState<number>(0);
   const [reports, setReports] = useState<Report[]>([]);
 
   const note = (text: string, tx?: string, error?: boolean) => setLog((l) => [{ text, tx, error }, ...l].slice(0, 12));
@@ -38,6 +43,7 @@ export default function App() {
       const [p, r] = await Promise.all([loadPrograms(), loadReports()]);
       setPrograms(p);
       setReports(r);
+      setWindowSec(Number(await readBounty('responseWindow')));
     } catch (e) {
       note(`Could not read the contract: ${msg(e)}`, undefined, true);
     }
@@ -50,13 +56,13 @@ export default function App() {
 
   /** Run one user action with a busy label; errors go to the activity log. */
   const running = useRef(false);
-  const act = async (label: string, fn: () => Promise<string | void>) => {
+  const act = async (label: string, fn: (stage: Stage) => Promise<string | void>) => {
     // One action at a time: a double click must not send the same transaction twice.
     if (running.current) return;
     running.current = true;
     setBusy(label);
     try {
-      const tx = await fn();
+      const tx = await fn((s) => setBusy(`${label} · ${s}`));
       note(`${label}: done`, tx ?? undefined);
       await refresh();
     } catch (e) {
@@ -79,9 +85,9 @@ export default function App() {
           <span className="logo">◆</span> SilentBounty
         </button>
         <nav>
-          {(['home', 'company', 'researcher', 'proof'] as Tab[]).map((t) => (
+          {(['home', 'company', 'researcher', 'live', 'proof'] as Tab[]).map((t) => (
             <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-              {t === 'home' ? 'Overview' : t === 'proof' ? 'Proof' : `I'm a ${t}`}
+              {t === 'home' ? 'Overview' : t === 'proof' ? 'Proof' : t === 'live' ? 'Live chain' : `I'm a ${t}`}
             </button>
           ))}
         </nav>
@@ -98,18 +104,27 @@ export default function App() {
 
       {busy && (
         <div className="busy">
-          <span className="spin" /> {busy}… (encryption and decryption can take 10–60 s)
+          <span className="spin" /> {busy}…
         </div>
       )}
 
       <main>
         {tab === 'home' && <Home go={setTab} />}
         {tab === 'proof' && <Proof />}
+        {tab === 'live' && <Live programs={programs} reports={reports} refresh={refresh} />}
         {tab === 'company' && (
           <Company wallet={wallet} programs={programs} reports={reports} busy={!!busy} act={act} connect={connect} />
         )}
         {tab === 'researcher' && (
-          <Researcher wallet={wallet} programs={programs} reports={reports} busy={!!busy} act={act} connect={connect} />
+          <Researcher
+            wallet={wallet}
+            programs={programs}
+            reports={reports}
+            busy={!!busy}
+            act={act}
+            connect={connect}
+            windowSec={windowSec}
+          />
         )}
       </main>
 
@@ -255,18 +270,25 @@ function Home({ go }: { go: (t: Tab) => void }) {
       <section className="card howto">
         <h3>Judges: try it in 2 minutes</h3>
         <ol>
-          <li>Install Rabby or MetaMask and get a little test BNB for gas (BNB Chain testnet faucet).</li>
+          <li>
+            Install Rabby or MetaMask with a little test BNB for gas (
+            <a href="https://www.bnbchain.org/en/testnet-faucet" target="_blank" rel="noreferrer">
+              faucet
+            </a>
+            ). <b>One wallet is enough:</b> it can play both the company and the researcher.
+          </li>
           <li>
             <b>I'm a company</b> → Connect → <i>Get 10,000 test cUSD</i> → <i>Create program</i>.
           </li>
           <li>
-            Switch to a second account → <b>I'm a researcher</b> → pick the program → <i>Submit report</i>.
+            <b>I'm a researcher</b> (same or second account) → pick the program → <i>Submit report</i>.
           </li>
           <li>Back as company → accept with a severity. As researcher → <i>Reveal my reward</i> → <i>Claim</i>.</li>
         </ol>
         <p>
-          No wallet? See the <button className="link" onClick={() => go('proof')}>recorded testnet run</button> with
-          every transaction.
+          No wallet? Open <button className="link" onClick={() => go('live')}>Live chain</button> to see exactly what
+          the public can read from the contract right now, or the{' '}
+          <button className="link" onClick={() => go('proof')}>recorded runs</button> with every transaction.
         </p>
       </section>
     </>
@@ -277,10 +299,68 @@ function Home({ go }: { go: (t: Tab) => void }) {
 
 function Proof() {
   return (
+    <>
+      <section className="card">
+        <h3>
+          Unauthorised attempts on the live contract: <span className="secret">{ATTACKS.length}/{ATTACKS.length} blocked</span>
+        </h3>
+        <p>
+          Recorded by <code>scripts/attacks.ts</code>. Contract calls were simulated against the deployed contract;
+          decryption attempts went to Zama's relayer. An attempt only counts as blocked when it fails for the expected
+          reason.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Attempt</th>
+              <th>Refused with</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ATTACKS.map(([a, why]) => (
+              <tr key={a}>
+                <td>{a}</td>
+                <td className="mono">{why}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <section className="grid2">
+        <div className="card">
+          <h3>Silence pays, live</h3>
+          <p>
+            The company never answered a report. Claiming early was refused. After the 5-minute testnet window the
+            researcher claimed the Low tier, {SILENCE.paid}, without any company action.
+          </p>
+          <p className="mono">
+            <a href={txLink(SILENCE.submitTx)} target="_blank" rel="noreferrer">report ↗</a> ·{' '}
+            <a href={txLink(SILENCE.claimTx)} target="_blank" rel="noreferrer">claim ↗</a> · gas {SILENCE.gas.toLocaleString()}
+          </p>
+        </div>
+        <div className="card">
+          <h3>Fail closed, live</h3>
+          <p>
+            With an empty company wallet, a 10,000 deposit locked 0 and an accepted HIGH report paid 0. Nothing
+            reverted, so nothing about the balance leaked.
+          </p>
+          <p className="mono">
+            <a href={txLink(FAIL_CLOSED.createTx)} target="_blank" rel="noreferrer">create ↗</a> ·{' '}
+            <a href={txLink(FAIL_CLOSED.acceptTx)} target="_blank" rel="noreferrer">accept ↗</a>
+          </p>
+        </div>
+      </section>
+      <ProofRun />
+    </>
+  );
+}
+
+function ProofRun() {
+  return (
     <section className="card">
-      <h3>Recorded run on BSC testnet</h3>
+      <h3>Full flow, timed</h3>
       <p>
-        Recorded by <code>scripts/demo-flow.ts</code> on Jan 1, 2027: two wallets, the full flow, every step checked.
+        Recorded by <code>scripts/demo-flow.ts</code> on Jan 1, 2027 (first contract version): two wallets, the full flow, every step checked.
         Times include Zama's encryption and relayer round trips.
       </p>
       <table>
@@ -312,7 +392,7 @@ function Proof() {
         </tbody>
       </table>
       <p className="muted">
-        Local test suite: 16 tests passing (full flow, fail-closed cases, access control, and privacy checks).
+        Local test suite: 20 tests passing (full flow, fail-closed cases, silence pays, access control and privacy).
       </p>
     </section>
   );
@@ -325,7 +405,7 @@ type RoleProps = {
   programs: Program[];
   reports: Report[];
   busy: boolean;
-  act: (label: string, fn: () => Promise<string | void>) => Promise<void>;
+  act: (label: string, fn: (stage: Stage) => Promise<string | void>) => Promise<void>;
   connect: () => Promise<void>;
 };
 
@@ -333,7 +413,10 @@ function NeedWallet({ connect, who }: { connect: () => Promise<void>; who: strin
   return (
     <section className="card center">
       <h3>Connect a wallet to act as the {who}</h3>
-      <p>Use BSC testnet. You need a little test BNB for gas.</p>
+      <p>
+        Use BSC testnet with a little test BNB for gas. One wallet can play both roles. No wallet? See the Live chain
+        tab.
+      </p>
       <button className="primary big" onClick={() => void connect()}>
         Connect wallet
       </button>
@@ -349,9 +432,9 @@ function Balance({ wallet, busy, act }: Pick<RoleProps, 'busy' | 'act'> & { wall
         className="ghost"
         disabled={busy}
         onClick={() =>
-          void act('Reveal my cUSD balance', async () => {
+          void act('Reveal my cUSD balance', async (stage) => {
             const h = (await readToken('confidentialBalanceOf', [wallet.address])) as Hex;
-            setBal(fmtUsd(await decrypt(h, TOKEN, wallet)));
+            setBal(fmtUsd(await decrypt(h, TOKEN, wallet, stage)));
           })
         }
       >
@@ -375,14 +458,17 @@ function Company({ wallet, programs, reports, busy, act, connect }: RoleProps) {
   const inbox = reports.filter((r) => mineIds.has(r.programId));
 
   const create = () =>
-    act('Create program', async () => {
+    act('Create program', async (stage) => {
       const until = Math.floor(Date.now() / 1000) + 86_400;
+      stage('1/3 approve SilentBounty in your wallet');
       await send(wallet, 'token', 'setOperator', [BOUNTY, until]);
+      stage('2/3 encrypting 5 values in your browser');
       const enc = await encrypt(
         [...tiers, deposit].map((v) => ({ type: 'euint64' as const, value: toUnits(v) })),
         BOUNTY,
         wallet.address,
       );
+      stage('3/3 confirm in your wallet, then wait for the block');
       return send(wallet, 'bounty', 'createProgram', [name, ...enc.handles, enc.inputProof]);
     });
 
@@ -444,9 +530,9 @@ function Company({ wallet, programs, reports, busy, act, connect }: RoleProps) {
                 className="ghost"
                 disabled={busy}
                 onClick={() =>
-                  void act('Reveal pool', async () => {
+                  void act('Reveal pool', async (stage) => {
                     const [pool] = (await readBounty('getProgramSecrets', [p.id])) as Hex[];
-                    const v = await decrypt(pool, BOUNTY, wallet);
+                    const v = await decrypt(pool, BOUNTY, wallet, stage);
                     setRevealed((r) => ({ ...r, [`pool${p.id}`]: fmtUsd(v) }));
                   })
                 }
@@ -495,8 +581,10 @@ function Company({ wallet, programs, reports, busy, act, connect }: RoleProps) {
                   className="primary"
                   disabled={busy}
                   onClick={() =>
-                    void act('Accept report (encrypted severity)', async () => {
+                    void act('Accept report (encrypted severity)', async (stage) => {
+                      stage('1/2 encrypting the severity in your browser');
                       const enc = await encrypt([{ type: 'euint8', value: sev[String(r.id)] ?? 2 }], BOUNTY, wallet.address);
+                      stage('2/2 confirm in your wallet, then wait for the block');
                       return send(wallet, 'bounty', 'acceptReport', [r.id, enc.handles[0], enc.inputProof]);
                     })
                   }
@@ -521,7 +609,7 @@ function Company({ wallet, programs, reports, busy, act, connect }: RoleProps) {
 
 // ---------------------------------------------------------------------------------------- Researcher
 
-function Researcher({ wallet, programs, reports, busy, act, connect }: RoleProps) {
+function Researcher({ wallet, programs, reports, busy, act, connect, windowSec }: RoleProps & { windowSec: number }) {
   const active = programs.filter((p) => p.active);
   const [pid, setPid] = useState<string>('');
   const [text, setText] = useState('Reentrancy in withdraw() lets an attacker drain the vault. PoC attached.');
@@ -575,14 +663,15 @@ function Researcher({ wallet, programs, reports, busy, act, connect }: RoleProps
               <div>
                 <b>Report #{k}</b> on program #{String(r.programId)} · <span className={`st st${r.status}`}>{STATUS[r.status]}</span>
               </div>
+              {r.status === 1 && <SilencePays r={r} windowSec={windowSec} busy={busy} act={act} wallet={wallet} />}
               {(r.status === 2 || r.status === 4) && (
                 <div className="row">
                   <button
                     className="ghost"
                     disabled={busy}
                     onClick={() =>
-                      void act('Reveal my reward', async () => {
-                        const v = await decrypt(r.reward as Hex, BOUNTY, wallet);
+                      void act('Reveal my reward', async (stage) => {
+                        const v = await decrypt(r.reward as Hex, BOUNTY, wallet, stage);
                         setRewards((x) => ({ ...x, [k]: fmtUsd(v) }));
                       })
                     }
@@ -621,6 +710,135 @@ function Researcher({ wallet, programs, reports, busy, act, connect }: RoleProps
       <section className="card">
         <h3>3 · Your wallet</h3>
         <Balance wallet={wallet} busy={busy} act={act} />
+      </section>
+    </>
+  );
+}
+
+function SilencePays({ r, windowSec, busy, act, wallet }: { r: Report; windowSec: number; busy: boolean; act: RoleProps['act']; wallet: Wallet }) {
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const t = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const at = Number(r.submittedAt) + windowSec;
+  const left = at - now;
+  return (
+    <div className="row">
+      {left > 0 ? (
+        <span className="muted">
+          Waiting for the company. If it does not answer in {fmtLeft(left)}, you can claim the Low reward yourself.
+        </span>
+      ) : (
+        <>
+          <span className="muted">The company did not answer in time.</span>
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => void act('Silence pays: claim the Low reward', () => send(wallet, 'bounty', 'claimUnanswered', [r.id]))}
+          >
+            Claim Low reward (no answer)
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+const fmtLeft = (s: number) => (s >= 3600 ? `${Math.ceil(s / 3600)} h` : s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`);
+
+// ----------------------------------------------------------------------------------------------- Live
+
+function Live({ programs, reports, refresh }: { programs: Program[]; reports: Report[]; refresh: () => Promise<void> }) {
+  const [secrets, setSecrets] = useState<Record<string, Hex>>({});
+  useEffect(() => {
+    void Promise.all(
+      programs.map(async (p) => {
+        const [pool] = (await readBounty('getProgramSecrets', [p.id])) as Hex[];
+        return [String(p.id), pool] as const;
+      }),
+    ).then((e) => setSecrets(Object.fromEntries(e)));
+  }, [programs]);
+  const hex = (h?: string) => (h ? `${h.slice(0, 10)}…${h.slice(-6)}` : '…');
+  return (
+    <>
+      <section className="card">
+        <h3>What anyone can read from the contract, right now</h3>
+        <p>
+          Read live from{' '}
+          <a href={addrLink(BOUNTY)} target="_blank" rel="noreferrer">
+            SilentBounty on BSC testnet
+          </a>{' '}
+          with no wallet. Amounts appear only as <span className="enc">encrypted handles</span>: references to FHE
+          ciphertexts that only allowed addresses can decrypt.
+        </p>
+        <button className="ghost" onClick={() => void refresh()}>
+          Refresh
+        </button>
+      </section>
+      <section className="card">
+        <h3>Programs ({programs.length})</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name · company</th>
+              <th>Status</th>
+              <th>Pool (encrypted)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {programs.map((p) => (
+              <tr key={String(p.id)}>
+                <td>{String(p.id)}</td>
+                <td>
+                  {p.name} ·{' '}
+                  <a href={addrLink(p.company)} target="_blank" rel="noreferrer">
+                    {short(p.company)}
+                  </a>
+                </td>
+                <td>{p.active ? 'active' : 'closing'} · {p.openReports} open</td>
+                <td className="enc">{hex(secrets[String(p.id)])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <section className="card">
+        <h3>Reports ({reports.length})</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Program · researcher</th>
+              <th>Status</th>
+              <th>Report hash</th>
+              <th>Reward (encrypted)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {reports.map((r) => (
+              <tr key={String(r.id)}>
+                <td>{String(r.id)}</td>
+                <td>
+                  #{String(r.programId)} ·{' '}
+                  <a href={addrLink(r.researcher)} target="_blank" rel="noreferrer">
+                    {short(r.researcher)}
+                  </a>
+                </td>
+                <td>
+                  <span className={`st st${r.status}`}>{STATUS[r.status]}</span>
+                </td>
+                <td className="mono">{hex(r.reportHash)}</td>
+                <td className="enc">{/^0x0+$/.test(r.reward) ? '–' : hex(r.reward)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="muted">
+          Public: addresses, names, status, report hashes, timestamps. Encrypted: pool, reward table, severity, rewards,
+          balances.
+        </p>
       </section>
     </>
   );

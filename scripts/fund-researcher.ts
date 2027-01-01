@@ -7,8 +7,9 @@ const conn = await network.create();
 const [company, researcher] = await conn.viem.getWalletClients();
 const pc = await conn.viem.getPublicClient();
 
-const show = async (label: string, addr: `0x${string}`) =>
+const show = async (label: string, addr: `0x${string}`) => {
   console.log(`${label} ${addr}  ${formatEther(await pc.getBalance({ address: addr }))} tBNB`);
+};
 
 await show('Company   ', company.account.address);
 await show('Researcher', researcher.account.address);

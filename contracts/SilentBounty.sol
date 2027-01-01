@@ -24,6 +24,9 @@ interface IConfidentialToken {
 ///   - A reward larger than the pool becomes 0 instead of overdrawing (no revert, so nothing leaks).
 ///   - Money only moves to a researcher when the researcher calls claim() themselves.
 ///   - The company cannot withdraw while any report is open, and only after a public notice delay.
+///   - Silence pays: if the company does not answer a report within `responseWindow`, the researcher can
+///     claim the Low tier themselves. A company cannot dodge paying by ignoring a valid report.
+///   - The same report hash cannot be submitted twice to one program.
 contract SilentBounty is ZamaMultiChainConfig {
     enum Status {
         None,
@@ -57,6 +60,9 @@ contract SilentBounty is ZamaMultiChainConfig {
 
     IConfidentialToken public immutable token;
     uint64 public immutable withdrawDelay;
+    uint64 public immutable responseWindow;
+
+    mapping(uint256 programId => mapping(bytes32 reportHash => bool)) public reportSeen;
 
     Program[] private _programs;
     Report[] private _reports;
@@ -70,6 +76,7 @@ contract SilentBounty is ZamaMultiChainConfig {
     event ReportRejected(uint256 indexed reportId, bytes32 reasonHash);
     event RewardClaimed(uint256 indexed reportId, address indexed researcher);
     event RewardShared(uint256 indexed reportId, address indexed viewer);
+    event UnansweredClaimed(uint256 indexed reportId, address indexed researcher);
 
     error NotCompany();
     error NotResearcher();
@@ -82,10 +89,12 @@ contract SilentBounty is ZamaMultiChainConfig {
     error UnknownReport();
     error EmptyHash();
     error ZeroAddress();
+    error DuplicateReport();
 
-    constructor(IConfidentialToken token_, uint64 withdrawDelay_) {
+    constructor(IConfidentialToken token_, uint64 withdrawDelay_, uint64 responseWindow_) {
         token = token_;
         withdrawDelay = withdrawDelay_;
+        responseWindow = responseWindow_;
     }
 
     // ============================================================ company
@@ -198,6 +207,8 @@ contract SilentBounty is ZamaMultiChainConfig {
         Program storage p = _program(programId);
         if (!p.active) revert ProgramInactive();
         if (reportHash == bytes32(0)) revert EmptyHash();
+        if (reportSeen[programId][reportHash]) revert DuplicateReport();
+        reportSeen[programId][reportHash] = true;
         reportId = _reports.length;
         _reports.push();
         Report storage r = _reports[reportId];
@@ -219,6 +230,30 @@ contract SilentBounty is ZamaMultiChainConfig {
         _programs[r.programId].openReports -= 1;
         FHE.allowTransient(r.reward, address(token));
         token.confidentialTransfer(r.researcher, r.reward);
+        emit RewardClaimed(reportId, r.researcher);
+    }
+
+    /// @notice Silence pays: after `responseWindow` with no answer, the researcher claims the Low tier.
+    /// Fail closed: if the pool cannot cover it, 0 is paid (encrypted), and the report is settled.
+    function claimUnanswered(uint256 reportId) external {
+        Report storage r = _report(reportId);
+        if (msg.sender != r.researcher) revert NotResearcher();
+        if (r.status != Status.Submitted) revert BadStatus(r.status);
+        uint64 allowedAt = r.submittedAt + responseWindow;
+        if (block.timestamp < allowedAt) revert TooEarly(allowedAt);
+
+        Program storage p = _programs[r.programId];
+        ebool enough = FHE.le(p.low, p.pool);
+        euint64 reward = FHE.select(enough, p.low, FHE.asEuint64(0));
+        p.pool = _keep(FHE.sub(p.pool, reward), p.company);
+        r.reward = _keep(reward, p.company);
+        FHE.allow(r.reward, r.researcher);
+
+        r.status = Status.Paid;
+        p.openReports -= 1;
+        FHE.allowTransient(r.reward, address(token));
+        token.confidentialTransfer(r.researcher, r.reward);
+        emit UnansweredClaimed(reportId, r.researcher);
         emit RewardClaimed(reportId, r.researcher);
     }
 
