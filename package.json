@@ -35,6 +35,8 @@
     "compile": "hardhat build",
     "deploy:bsc": "hardhat ignition deploy --network bscTestnet ignition/modules/SilentBounty.ts",
     "demo:bsc": "hardhat run --network bscTestnet scripts/demo-flow.ts",
+    "check:bsc": "hardhat run --network bscTestnet scripts/check.ts",
+    "fund:researcher": "hardhat run --network bscTestnet scripts/fund-researcher.ts",
     "lint": "npm run lint:ts && npm run prettier:check",
     "lint:ts": "eslint .",
     "prettier:check": "prettier --check \"**/*.{js,json,md,ts,yml}\"",

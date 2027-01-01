@@ -41,6 +41,9 @@ export default defineConfig({
       chainId: 97,
       url: 'https://bsc-testnet-rpc.publicnode.com',
       accounts: [configVariable('COMPANY_PRIVATE_KEY'), configVariable('RESEARCHER_PRIVATE_KEY')],
+      // BSC needs a real tip; some public nodes suggest ~0 and the tx is rejected as underpriced.
+      gasPrice: 1_000_000_000, // 1 gwei
+      ignition: { maxFeePerGas: 1_000_000_000n, maxPriorityFeePerGas: 1_000_000_000n },
     },
     sepolia: {
       type: 'http',

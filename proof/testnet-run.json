@@ -1,0 +1,97 @@
+{
+  "network": "BSC testnet (97)",
+  "ranAt": "2027-01-01T18:39:56.854Z",
+  "token": "0xA1dFCefd0B9c7A45F55e04B01013C5cf413d9eEB",
+  "bounty": "0x14391995f06FF1824cC9400DeD11840efd29aF90",
+  "company": "0x40bf471eb7c6ade90a2d58e546abb7fdcd060bfb",
+  "researcher": "0x72807ad29b0b1f0dcd72d02e478dae3f5ed066e2",
+  "steps": [
+    {
+      "step": "2. Company approves SilentBounty as operator",
+      "who": "company",
+      "tx": "0xbda4b7ccc12a494b267afe8e154a168205673d56b1cee42467f4b4fdf3a35f40",
+      "link": "https://testnet.bscscan.com/tx/0xbda4b7ccc12a494b267afe8e154a168205673d56b1cee42467f4b4fdf3a35f40",
+      "gasUsed": "29033",
+      "ms": 2049,
+      "ok": true
+    },
+    {
+      "step": "3a. Encrypt reward table + deposit in the client",
+      "who": "company",
+      "ms": 12597,
+      "ok": true,
+      "note": "5 ciphertext handles"
+    },
+    {
+      "step": "3b. Company creates program and locks the deposit",
+      "who": "company",
+      "tx": "0xf582461fcd924ab0cca932700393672f72c1438bf4c86227fcdf9ad08e26e9c2",
+      "link": "https://testnet.bscscan.com/tx/0xf582461fcd924ab0cca932700393672f72c1438bf4c86227fcdf9ad08e26e9c2",
+      "gasUsed": "1169756",
+      "ms": 1667,
+      "ok": true
+    },
+    {
+      "step": "3c. Company decrypts its pool",
+      "who": "company",
+      "ms": 9026,
+      "ok": true,
+      "note": "10000 cTUSD"
+    },
+    {
+      "step": "4. Researcher submits report hash",
+      "who": "researcher",
+      "tx": "0x2a40b0497e2936eff1e06c19f4af06b82d7a2ac6c4b65a1164aed947898fd22c",
+      "link": "https://testnet.bscscan.com/tx/0x2a40b0497e2936eff1e06c19f4af06b82d7a2ac6c4b65a1164aed947898fd22c",
+      "gasUsed": "123037",
+      "ms": 2247,
+      "ok": true
+    },
+    {
+      "step": "5a. Encrypt severity HIGH in the client",
+      "who": "company",
+      "ms": 10609,
+      "ok": true,
+      "note": "1 ciphertext handle"
+    },
+    {
+      "step": "5b. Company accepts report, severity encrypted (HIGH)",
+      "who": "company",
+      "tx": "0x336358919e6d52b7805d02f9f394af1948293a13f3026f8c16ebd3f39ad595f6",
+      "link": "https://testnet.bscscan.com/tx/0x336358919e6d52b7805d02f9f394af1948293a13f3026f8c16ebd3f39ad595f6",
+      "gasUsed": "618079",
+      "ms": 2198,
+      "ok": true
+    },
+    {
+      "step": "6a. Researcher decrypts offered reward",
+      "who": "researcher",
+      "ms": 8861,
+      "ok": true,
+      "note": "2000 cTUSD"
+    },
+    {
+      "step": "6b. Researcher confirms and claims",
+      "who": "researcher",
+      "tx": "0xc97041e70d3ddd843d5fcda28ac37b6c37119d4a886f0c26230ed1a89e1c5646",
+      "link": "https://testnet.bscscan.com/tx/0xc97041e70d3ddd843d5fcda28ac37b6c37119d4a886f0c26230ed1a89e1c5646",
+      "gasUsed": "427763",
+      "ms": 2491,
+      "ok": true
+    },
+    {
+      "step": "7. Researcher decrypts wallet balance",
+      "who": "researcher",
+      "ms": 7571,
+      "ok": true,
+      "note": "2000 cTUSD"
+    },
+    {
+      "step": "8. Company decrypts remaining pool",
+      "who": "company",
+      "ms": 3356,
+      "ok": true,
+      "note": "8000 cTUSD"
+    }
+  ]
+}

@@ -10,6 +10,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { network } from 'hardhat';
 import { keccak256, toHex, zeroHash, type Hash } from 'viem';
 
+import { createZama } from './zama.js';
+
 const EXPLORER = 'https://testnet.bscscan.com/tx/';
 const USD = (n: number) => BigInt(n) * 1_000_000n;
 const TIERS = [USD(100), USD(500), USD(2_000), USD(10_000)]; // low, medium, high, critical
@@ -24,9 +26,10 @@ const TOKEN = addresses['SilentBountyModule#ConfidentialTestUSD'];
 const BOUNTY = addresses['SilentBountyModule#SilentBounty'];
 
 const conn = await network.create();
-const { viem, fhevm } = conn;
+const { viem } = conn;
 const [company, researcher] = await viem.getWalletClients();
 const pc = await viem.getPublicClient();
+const zama = await createZama(pc);
 const token = await viem.getContractAt('ConfidentialTestUSD', TOKEN);
 const bounty = await viem.getContractAt('SilentBounty', BOUNTY);
 
@@ -101,9 +104,7 @@ function save() {
 }
 
 const decrypt64 = (handle: `0x${string}`, contract: `0x${string}`, who: typeof company) =>
-  handle === zeroHash
-    ? Promise.resolve(0n)
-    : fhevm.helpers.decryptUint64({ euint64: handle, contractAddress: contract, userAddress: who.account.address });
+  handle === zeroHash ? Promise.resolve(0n) : zama.decrypt(handle, contract, who);
 
 console.log(`Company    ${company.account.address}\nResearcher ${researcher.account.address}\nBounty     ${BOUNTY}\n`);
 
@@ -122,21 +123,21 @@ await run('2. Company approves SilentBounty as operator', 'company', () =>
 );
 
 // 3. Company creates a program: 4 encrypted reward tiers + encrypted 10,000 deposit, one proof.
-const enc = (await measure(
+const enc = await measure(
   '3a. Encrypt reward table + deposit in the client',
   'company',
   () =>
-    fhevm.client.encryptValues({
-      values: [...TIERS, DEPOSIT].map((value) => ({ type: 'euint64', value })),
-      contractAddress: BOUNTY,
-      userAddress: company.account.address,
-    } as any),
-  (v: any) => `${v.encryptedValues.length} ciphertext handles`,
-)) as any;
+    zama.encrypt(
+      [...TIERS, DEPOSIT].map((value) => ({ type: 'euint64' as const, value })),
+      BOUNTY,
+      company.account.address,
+    ),
+  (v) => `${v.handles.length} ciphertext handles`,
+);
 const programId = await bounty.read.programCount();
 await run('3b. Company creates program and locks the deposit', 'company', () =>
   bounty.write.createProgram(
-    [`Demo Wallet ${new Date().toISOString().slice(0, 16)}`, ...enc.encryptedValues, enc.inputProof] as any,
+    [`Demo Wallet ${new Date().toISOString().slice(0, 16)}`, ...enc.handles, enc.inputProof] as any,
     { account: company.account },
   ),
 );
@@ -157,13 +158,14 @@ await run('4. Researcher submits report hash', 'researcher', () =>
 );
 
 // 5. Company accepts with ENCRYPTED severity = HIGH.
-const sev = await fhevm.helpers.encryptUint8({
-  value: SEVERITY_HIGH,
-  contractAddress: BOUNTY,
-  userAddress: company.account.address,
-});
-await run('5. Company accepts report, severity encrypted (HIGH)', 'company', () =>
-  bounty.write.acceptReport([reportId, sev.externalEuint8, sev.inputProof], { account: company.account }),
+const sev = await measure(
+  '5a. Encrypt severity HIGH in the client',
+  'company',
+  () => zama.encrypt([{ type: 'euint8', value: SEVERITY_HIGH }], BOUNTY, company.account.address),
+  () => '1 ciphertext handle',
+);
+await run('5b. Company accepts report, severity encrypted (HIGH)', 'company', () =>
+  bounty.write.acceptReport([reportId, sev.handles[0], sev.inputProof], { account: company.account }),
 );
 
 // 6. Researcher privately reads the reward, then confirms and claims.
