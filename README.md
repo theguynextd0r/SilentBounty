@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" width="96" alt="SilentBounty logo"></p>
+
 # SilentBounty
 
 **Confidential bug bounties on BNB Chain.** The reward is locked up front, a company that ignores a report still

@@ -82,7 +82,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <button className="brand" onClick={() => setTab('home')}>
-          <span className="logo">◆</span> SilentBounty
+          <img className="logo" src="/logo.svg" alt="" /> SilentBounty
         </button>
         <nav>
           {(['home', 'company', 'researcher', 'live', 'proof'] as Tab[]).map((t) => (

@@ -22,7 +22,8 @@ code, .mono, pre { font-family: ui-monospace, 'JetBrains Mono', Consolas, monosp
 .app { max-width: 1040px; margin: 0 auto; padding: 0 20px 60px; }
 .top { display: flex; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .brand { background: none; border: 0; color: var(--text); font-weight: 800; font-size: 20px; cursor: pointer; padding: 0; }
-.logo { color: var(--gold); }
+.brand { display: inline-flex; align-items: center; gap: 10px; }
+.logo { width: 30px; height: 30px; display: block; }
 nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
 nav button { background: none; border: 0; color: var(--muted); padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; }
 nav button.on, nav button:hover { color: var(--text); background: var(--panel); }
