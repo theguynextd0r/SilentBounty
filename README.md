@@ -78,17 +78,17 @@ sequenceDiagram
 
     C->>C: encrypt 4 tiers + deposit (one input proof)
     C->>SB: createProgram(handles, proof)
-    SB->>T: confidentialTransferFrom(company → SB, encrypted deposit)
+    SB->>T: confidentialTransferFrom(company to SB, encrypted deposit)
     Note over SB: pool = received (0 if balance too low)
     R->>SB: submitReport(hash)
     C->>C: encrypt severity
     C->>SB: acceptReport(id, encrypted severity)
-    Note over SB,Z: FHE.select picks the tier; FHE.le checks the pool;<br/>reward = tier or 0; pool -= reward
+    Note over SB,Z: FHE.select picks the tier, FHE.le checks the pool<br/>reward = tier or 0, pool minus reward
     SB-->>R: FHE.allow(reward, researcher)
     R->>Z: user decryption (signed permit)
     Z-->>R: reward in clear, only for R
     R->>SB: claim(id)
-    SB->>T: confidentialTransfer(SB → researcher, encrypted reward)
+    SB->>T: confidentialTransfer(SB to researcher, encrypted reward)
     Note over R,SB: No answer before the window ends?<br/>R calls claimUnanswered(id) and gets the Low tier
 ```
 
