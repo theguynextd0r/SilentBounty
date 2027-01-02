@@ -5,7 +5,7 @@ pays, and every amount stays encrypted with Zama FHE: the reward table, the pool
 
 Built for the BNB Privacy Hackathon, Zama track (Confidential Onchain Finance).
 
-**13/13** unauthorised attempts blocked on the live contract · **20** tests passing · full flow live on BSC testnet
+**13/13** unauthorised attempts blocked on the live contract · **20** tests passing · **~87%** contract line coverage · full flow live on BSC testnet
 
 ---
 
@@ -142,7 +142,7 @@ sequenceDiagram
     researcher-only claim, silence pays with a response window, duplicate-report guard, selective disclosure with
     `FHE.allow`.
   - `ConfidentialTestUSD.sol`: a minimal ERC-7984-style confidential token with a faucet (testnet only).
-- **Tests:** Hardhat 3 + `@fhevm/hardhat-plugin-v3` mock FHE, 20 tests.
+- **Tests:** Hardhat 3 + `@fhevm/hardhat-plugin-v3` mock FHE, 20 tests, about 87% line coverage on both contracts (`npm run test:coverage`). CI runs lint, build, tests and coverage on every push.
 - **Live scripts** (BSC testnet, through `@fhevm/sdk` in `scripts/zama.ts`):
   - `demo-flow.ts`: the full flow with two wallets → `proof/RUN.md`
   - `attacks.ts`: 13 unauthorised attempts → `proof/ATTACKS.md`
