@@ -210,6 +210,10 @@ function Home({ go }: { go: (t: Tab) => void }) {
             <li>Company accepts with an <b>encrypted severity</b>; the contract reserves the matching reward.</li>
             <li>Researcher privately reads the reward and <b>confirms by claiming</b> it.</li>
             <li>Researcher can <b>share one reward</b> with one address, such as an accountant.</li>
+            <li>
+              <b>Silence pays:</b> if the company doesn't answer in time, the researcher claims the Low reward
+              themselves.
+            </li>
           </ol>
         </div>
       </section>
@@ -360,7 +364,7 @@ function ProofRun() {
     <section className="card">
       <h3>Full flow, timed</h3>
       <p>
-        Recorded by <code>scripts/demo-flow.ts</code> on Jan 1, 2027 (first contract version): two wallets, the full flow, every step checked.
+        Recorded by <code>scripts/demo-flow.ts</code> on the current contract (Jan 2, 2027): two wallets, the full flow, every step checked.
         Times include Zama's encryption and relayer round trips.
       </p>
       <table>

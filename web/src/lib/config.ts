@@ -11,23 +11,23 @@ export const GITHUB = 'https://github.com/theguynextd0r/SilentBounty';
 export const SEVERITIES = ['Low', 'Medium', 'High', 'Critical'] as const;
 export const STATUS = ['None', 'Submitted', 'Accepted', 'Rejected', 'Paid'] as const;
 
-/** Full run on BSC testnet (Jan 1, 2027, first contract version), recorded by scripts/demo-flow.ts */
+/** Full run on the current contract (Jan 2, 2027), recorded by scripts/demo-flow.ts -> proof/RUN.md */
 export const PROOF_RUN = [
-  { step: 'Company approves SilentBounty as operator', gas: 29_033, ms: 2049, tx: '0xbda4b7ccc12a494b267afe8e154a168205673d56b1cee42467f4b4fdf3a35f40' },
-  { step: 'Encrypt reward table + deposit (5 values, 1 proof)', ms: 12_597, note: 'client side' },
-  { step: 'Company creates program, locks 10,000 cTUSD', gas: 1_169_756, ms: 1667, tx: '0xf582461fcd924ab0cca932700393672f72c1438bf4c86227fcdf9ad08e26e9c2' },
-  { step: 'Company decrypts its pool', ms: 9026, note: '10,000 cTUSD' },
-  { step: 'Researcher submits report hash', gas: 123_037, ms: 2247, tx: '0x2a40b0497e2936eff1e06c19f4af06b82d7a2ac6c4b65a1164aed947898fd22c' },
-  { step: 'Encrypt severity (HIGH)', ms: 10_609, note: 'client side' },
-  { step: 'Company accepts report with encrypted severity', gas: 618_079, ms: 2198, tx: '0x336358919e6d52b7805d02f9f394af1948293a13f3026f8c16ebd3f39ad595f6' },
-  { step: 'Researcher decrypts offered reward', ms: 8861, note: '2,000 cTUSD' },
-  { step: 'Researcher confirms and claims', gas: 427_763, ms: 2491, tx: '0xc97041e70d3ddd843d5fcda28ac37b6c37119d4a886f0c26230ed1a89e1c5646' },
-  { step: 'Researcher decrypts wallet balance', ms: 7571, note: '2,000 cTUSD' },
-  { step: 'Company decrypts remaining pool', ms: 3356, note: '8,000 cTUSD' },
+  { step: 'Company takes 10,000 cTUSD from the faucet', gas: 213_691, ms: 1738, tx: '0x24a51448d40d30b679e94811a55c6f6afdf50f9f8cde335890e0573753002837' },
+  { step: 'Company approves SilentBounty as operator', gas: 29_033, ms: 1553, tx: '0x0cf5e22b060669a9f3e4e81a3e1e205b5c39ead4a4db26b5804e355795923632' },
+  { step: 'Encrypt reward table + deposit (5 values, 1 proof)', ms: 9290, note: 'client side' },
+  { step: 'Company creates program, locks 10,000 cTUSD', gas: 1_127_031, ms: 2029, tx: '0x3c249e3eb600de09b66027ec83c384fbd8f74717016d8ca729b1c4cfbbaa9859' },
+  { step: 'Company decrypts its pool', ms: 7517, note: '10,000 cTUSD' },
+  { step: 'Researcher submits report hash', gas: 148_372, ms: 1879, tx: '0x9016e28e1fc4ceea969beced01679adf9f9520bdd005570f5a32f4b3badf0aee' },
+  { step: 'Encrypt severity (HIGH)', ms: 7555, note: 'client side' },
+  { step: 'Company accepts report with encrypted severity', gas: 618_031, ms: 1839, tx: '0x5c03f8469a7604eb69476e384a219ddadf4f6f49e5fc65b2ad8f3a14bbc916c3' },
+  { step: 'Researcher decrypts offered reward', ms: 8556, note: '2,000 cTUSD' },
+  { step: 'Researcher confirms and claims', gas: 402_352, ms: 2318, tx: '0xb08e335fa764d946ed194959e2a6ef435a664afe654475036481439d0b6bb85b' },
+  { step: 'Company decrypts remaining pool', ms: 3141, note: '8,000 cTUSD' },
 ] as const;
 
-// A real claim on the current contract (attack-script setup, report B, Medium tier).
-export const CLAIM_TX = '0xab33c2115ec572b7e43134ec06d5daa85e1909d5833f3f62c227dd63476a68c1';
+// A real HIGH-tier claim on the current contract (proof/RUN.md, step 6b).
+export const CLAIM_TX = '0xb08e335fa764d946ed194959e2a6ef435a664afe654475036481439d0b6bb85b';
 
 /** scripts/attacks.ts on the current contract (Jan 2, 2027): every attempt refused for the expected reason. */
 export const ATTACKS = [
