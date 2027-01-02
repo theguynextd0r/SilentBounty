@@ -29,10 +29,13 @@ Built for the BNB Privacy Hackathon, Zama track (Confidential Onchain Finance).
 
 Encryption and decryption go through Zama's testnet relayer and take about 3–15 seconds each; the app shows each step.
 
-| Contract                    | BSC testnet address                                                                                                            |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| SilentBounty                | [`0x604da29974Efdaa75e136cB36fA8916c2F318693`](https://testnet.bscscan.com/address/0x604da29974Efdaa75e136cB36fA8916c2F318693) |
-| ConfidentialTestUSD (cTUSD) | [`0xe84Fa4724624a7Daa8dF23Df3b1D8720ceaf8432`](https://testnet.bscscan.com/address/0xe84Fa4724624a7Daa8dF23Df3b1D8720ceaf8432) |
+| Contract                    | BSC testnet address                                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| SilentBounty                | [`0x604da29974Efdaa75e136cB36fA8916c2F318693`](https://testnet.bscscan.com/address/0x604da29974Efdaa75e136cB36fA8916c2F318693#code) |
+| ConfidentialTestUSD (cTUSD) | [`0xe84Fa4724624a7Daa8dF23Df3b1D8720ceaf8432`](https://testnet.bscscan.com/address/0xe84Fa4724624a7Daa8dF23Df3b1D8720ceaf8432#code) |
+
+Both contracts are **verified on BscScan**: the source code is readable on each contract's _Contract_ tab and matches the
+deployed bytecode (solc 0.8.27, optimizer 200 runs).
 
 Testnet settings: response window 5 minutes, withdraw notice 10 minutes (so the demo can show them). On mainnet these
 would be days.
